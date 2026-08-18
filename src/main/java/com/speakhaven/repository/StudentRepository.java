@@ -11,6 +11,8 @@ public interface StudentRepository extends JpaRepository<Student, UUID> {
 
     Optional<Student> findByIdAndIsActiveTrue(UUID id);
 
+    List<Student> findAllByIsActiveTrue();
+
     List<Student> findByParentId(UUID parentId);
 
     List<Student> findByParentIdAndIsActiveTrue(UUID parentId);
