@@ -9,16 +9,19 @@ import com.speakhaven.dto.CreateParentRequest;
 import com.speakhaven.dto.CreateStudentRequest;
 import com.speakhaven.dto.CreateSubjectRequest;
 import com.speakhaven.dto.CreateTeacherRequest;
+import com.speakhaven.dto.GradeSheetResponse;
 import com.speakhaven.dto.LinkParentRequest;
 import com.speakhaven.dto.ParentResponse;
 import com.speakhaven.dto.PaymentResponse;
 import com.speakhaven.dto.StudentResponse;
 import com.speakhaven.dto.SubjectResponse;
 import com.speakhaven.dto.TeacherResponse;
+import com.speakhaven.dto.UpdateGradeMaxRequest;
 import com.speakhaven.entity.Admin;
 import com.speakhaven.entity.Announcement;
 import com.speakhaven.entity.ClassLevel;
 import com.speakhaven.entity.FeeRecord;
+import com.speakhaven.entity.GradeSheet;
 import com.speakhaven.entity.Parent;
 import com.speakhaven.entity.Payment;
 import com.speakhaven.entity.Student;
@@ -30,6 +33,7 @@ import com.speakhaven.repository.AnnouncementRepository;
 import com.speakhaven.repository.AttendanceSheetRepository;
 import com.speakhaven.repository.ClassLevelRepository;
 import com.speakhaven.repository.FeeRecordRepository;
+import com.speakhaven.repository.GradeSheetRepository;
 import com.speakhaven.repository.ParentRepository;
 import com.speakhaven.repository.PaymentRepository;
 import com.speakhaven.repository.StudentRepository;
@@ -63,6 +67,7 @@ public class AdminService {
     private final AttendanceSheetRepository attendanceSheetRepository;
     private final FeeRecordRepository feeRecordRepository;
     private final PaymentRepository paymentRepository;
+    private final GradeSheetRepository gradeSheetRepository;
 
     public AdminService(UserService userService, PasswordEncoder passwordEncoder, EmailService emailService,
                         ResponseMapper mapper, FeeService feeService, AdminRepository adminRepository,
@@ -70,7 +75,8 @@ public class AdminService {
                         ParentRepository parentRepository, TeacherRepository teacherRepository,
                         ClassLevelRepository classLevelRepository, SubjectRepository subjectRepository,
                         AnnouncementRepository announcementRepository, AttendanceSheetRepository attendanceSheetRepository,
-                        FeeRecordRepository feeRecordRepository, PaymentRepository paymentRepository) {
+                        FeeRecordRepository feeRecordRepository, PaymentRepository paymentRepository,
+                        GradeSheetRepository gradeSheetRepository) {
         this.userService = userService;
         this.passwordEncoder = passwordEncoder;
         this.emailService = emailService;
@@ -86,6 +92,7 @@ public class AdminService {
         this.attendanceSheetRepository = attendanceSheetRepository;
         this.feeRecordRepository = feeRecordRepository;
         this.paymentRepository = paymentRepository;
+        this.gradeSheetRepository = gradeSheetRepository;
     }
 
     @Transactional
@@ -228,6 +235,15 @@ public class AdminService {
         }
         FeeRecord record = feeRecordRepository.save(new FeeRecord(student, request.term(), request.amountDue()));
         return feeService.toResponse(record);
+    }
+
+    @Transactional
+    public GradeSheetResponse updateGradeMax(UpdateGradeMaxRequest request) {
+        GradeSheet sheet = gradeSheetRepository.findById(request.gradeSheetId())
+                .orElseThrow(() -> new BusinessException("Grade sheet not found", HttpStatus.NOT_FOUND));
+        sheet.setTestMax(request.testMax());
+        sheet.setExamMax(request.examMax());
+        return mapper.toGradeSheet(gradeSheetRepository.save(sheet));
     }
 
     @Transactional(readOnly = true)

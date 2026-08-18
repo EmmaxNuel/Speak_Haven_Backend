@@ -136,6 +136,12 @@ public class TeacherService {
 
         sheet.setTestScore(request.testScore() == null ? 0f : request.testScore());
         sheet.setExamScore(request.examScore() == null ? 0f : request.examScore());
+        if (request.testMax() != null) {
+            sheet.setTestMax(request.testMax());
+        }
+        if (request.examMax() != null) {
+            sheet.setExamMax(request.examMax());
+        }
         sheet.setTeacherComment(request.teacherComment());
         return mapper.toGradeSheet(gradeSheetRepository.save(sheet));
     }
