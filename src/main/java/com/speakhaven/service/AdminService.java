@@ -248,7 +248,7 @@ public class AdminService {
 
     @Transactional(readOnly = true)
     public List<StudentResponse> listStudents() {
-        return studentRepository.findAll().stream().map(mapper::toStudent).toList();
+        return studentRepository.findAllByIsActiveTrue().stream().map(mapper::toStudent).toList();
     }
 
     @Transactional(readOnly = true)
