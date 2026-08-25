@@ -84,6 +84,11 @@ public class FamilyPortalController {
         return ResponseEntity.ok(portalService.viewAnnouncements());
     }
 
+    @GetMapping("/messages")
+    public ResponseEntity<List<MessageResponse>> viewMessages(@RequestParam UUID classLevelId) {
+        return ResponseEntity.ok(portalService.viewMessages(classLevelId));
+    }
+
     @PostMapping("/messages")
     public ResponseEntity<MessageResponse> sendMessage(@Valid @RequestBody SendMessageRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(portalService.sendMessage(request));

@@ -33,11 +33,18 @@ authorization-checked server-side so a parent can only read their own children's
 
 ## Running locally
 
-Prerequisites: JDK 17, Maven (or use the included `./mvnw` wrapper).
+Prerequisites: **JDK 17** (a full JDK — the project targets Java 17, and a
+JRE alone won't build it), Maven (or use the included `./mvnw` wrapper).
 
 ```bash
 # default: file-based H2 (data survives restarts)
 ./mvnw spring-boot:run
+```
+
+If Maven picks up a JRE without `javac`, point it at the JDK explicitly:
+
+```bash
+JAVA_HOME=/path/to/jdk-17 ./mvnw spring-boot:run
 ```
 
 For PostgreSQL:
@@ -58,6 +65,10 @@ A default admin account is seeded on first start (see `application.properties` /
 The full API (login, admin, teacher, parent/student portal, payments, webhooks) is
 documented in `SpeakHaven-API-Testing-Guide.docx`. All endpoints live under `/api/`
 and require a Bearer token except `POST /api/auth/login` and the payment webhooks.
+
+The API enables CORS for the local frontend origins (see
+`app.cors.allowed-origins` in `application.properties` / `CorsConfig.java`), so
+the React app can call it directly from `http://localhost:5173`.
 
 ## Related
 

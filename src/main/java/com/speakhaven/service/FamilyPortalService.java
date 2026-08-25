@@ -161,6 +161,17 @@ public class FamilyPortalService {
     }
 
     @Transactional(readOnly = true)
+    public List<MessageResponse> viewMessages(UUID classLevelId) {
+        ClassLevel classLevel = classLevelRepository.findById(classLevelId)
+                .orElseThrow(() -> new BusinessException("Class group not found", HttpStatus.NOT_FOUND));
+        verifyClassGroupAccess(userService.currentUser(), classLevel);
+        return messageRepository.findByClassLevelIdOrderBySentAtDesc(classLevelId).stream()
+                .sorted(java.util.Comparator.comparing(Message::getSentAt))
+                .map(mapper::toMessage)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<FeeRecordResponse> feesForStudent(UUID studentId) {
         requireAccess(studentId);
         return feeService.feesForStudent(studentId);

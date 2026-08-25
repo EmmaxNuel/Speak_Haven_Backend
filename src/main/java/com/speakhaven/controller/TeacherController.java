@@ -8,6 +8,9 @@ import com.speakhaven.dto.MarkAttendanceRequest;
 import com.speakhaven.dto.MessageResponse;
 import com.speakhaven.dto.ReportCardResponse;
 import com.speakhaven.dto.SendMessageRequest;
+import com.speakhaven.dto.StudentResponse;
+import com.speakhaven.dto.SubjectResponse;
+import com.speakhaven.dto.TeacherResponse;
 import com.speakhaven.dto.TimeTableResponse;
 import com.speakhaven.service.TeacherService;
 import jakarta.validation.Valid;
@@ -36,9 +39,29 @@ public class TeacherController {
         this.teacherService = teacherService;
     }
 
+    @GetMapping("/me")
+    public ResponseEntity<TeacherResponse> me() {
+        return ResponseEntity.ok(teacherService.myProfile());
+    }
+
+    @GetMapping("/students")
+    public ResponseEntity<List<StudentResponse>> myStudents() {
+        return ResponseEntity.ok(teacherService.myClassStudents());
+    }
+
+    @GetMapping("/subjects")
+    public ResponseEntity<List<SubjectResponse>> subjects() {
+        return ResponseEntity.ok(teacherService.listSubjects());
+    }
+
     @PostMapping("/messages")
     public ResponseEntity<MessageResponse> sendMessage(@Valid @RequestBody SendMessageRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED).body(teacherService.sendMessage(request));
+    }
+
+    @GetMapping("/messages")
+    public ResponseEntity<List<MessageResponse>> viewMessages() {
+        return ResponseEntity.ok(teacherService.viewMessages());
     }
 
     @PostMapping("/attendance")

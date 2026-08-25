@@ -17,10 +17,13 @@ import com.speakhaven.entity.AttendanceSheet;
 import com.speakhaven.entity.ClassLevel;
 import com.speakhaven.entity.GradeSheet;
 import com.speakhaven.entity.Message;
+import com.speakhaven.entity.Parent;
+import com.speakhaven.entity.Role;
 import com.speakhaven.entity.Student;
 import com.speakhaven.entity.Subject;
 import com.speakhaven.entity.Teacher;
 import com.speakhaven.entity.TimeTable;
+import com.speakhaven.entity.User;
 import com.speakhaven.repository.StudentRepository;
 import com.speakhaven.repository.SubjectRepository;
 import com.speakhaven.repository.TeacherRepository;
@@ -100,8 +103,16 @@ public class ResponseMapper {
     }
 
     public MessageResponse toMessage(Message m) {
-        return new MessageResponse(m.getId(), m.getSender().getId(), m.getClassLevel().getId(),
-                m.getBody(), m.getSentAt());
+        User sender = m.getSender();
+        return new MessageResponse(m.getId(), sender.getId(), senderName(sender), sender.getRole(),
+                m.getClassLevel().getId(), m.getBody(), m.getSentAt());
+    }
+
+    private String senderName(User sender) {
+        if (sender instanceof Teacher teacher) return teacher.getTeacherName();
+        if (sender instanceof Student student) return student.getStudentName();
+        if (sender instanceof Parent) return "Parent";
+        return "Admin";
     }
 
     public TimeTableResponse toTimeTable(TimeTable t) {

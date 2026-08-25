@@ -8,6 +8,9 @@ import com.speakhaven.dto.MarkAttendanceRequest;
 import com.speakhaven.dto.MessageResponse;
 import com.speakhaven.dto.ReportCardResponse;
 import com.speakhaven.dto.SendMessageRequest;
+import com.speakhaven.dto.StudentResponse;
+import com.speakhaven.dto.SubjectResponse;
+import com.speakhaven.dto.TeacherResponse;
 import com.speakhaven.dto.TimeTableResponse;
 import com.speakhaven.entity.AttendanceEntry;
 import com.speakhaven.entity.AttendanceSheet;
@@ -71,10 +74,44 @@ public class TeacherService {
         this.timeTableRepository = timeTableRepository;
     }
 
+    @Transactional(readOnly = true)
+    public TeacherResponse myProfile() {
+        return mapper.toTeacher(currentTeacher());
+    }
+
+    @Transactional(readOnly = true)
+    public List<StudentResponse> myClassStudents() {
+        Teacher teacher = currentTeacher();
+        if (teacher.getClassLevelAssigned() == null) {
+            throw new BusinessException("No class group is assigned to you yet", HttpStatus.BAD_REQUEST);
+        }
+        return studentRepository.findByClassLevelIdAndIsActiveTrue(teacher.getClassLevelAssigned().getId())
+                .stream()
+                .map(mapper::toStudent)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<SubjectResponse> listSubjects() {
+        return subjectRepository.findAll().stream().map(mapper::toSubject).toList();
+    }
+
     @Transactional
     public MessageResponse sendMessage(SendMessageRequest request) {
         Message message = new Message(currentTeacher(), findClassLevel(request.classLevelId()), request.body());
         return mapper.toMessage(messageRepository.save(message));
+    }
+
+    @Transactional(readOnly = true)
+    public List<MessageResponse> viewMessages() {
+        Teacher teacher = currentTeacher();
+        if (teacher.getClassLevelAssigned() == null) {
+            throw new BusinessException("No class group is assigned to you yet", HttpStatus.BAD_REQUEST);
+        }
+        return messageRepository.findByClassLevelIdOrderBySentAtDesc(teacher.getClassLevelAssigned().getId()).stream()
+                .sorted(java.util.Comparator.comparing(Message::getSentAt))
+                .map(mapper::toMessage)
+                .toList();
     }
 
     @Transactional
