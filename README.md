@@ -31,24 +31,27 @@ Parents can be linked to multiple children — the API exposes the list of acces
 students (`GET /api/portal/students`), and every student-scoped endpoint is
 authorization-checked server-side so a parent can only read their own children's data.
 
-### Login — one shared endpoint, two credential shapes
+### Login — one shared endpoint, one credential shape
 
-Admin, Teacher and Parent sign in with their raw **UUID** `id` + `password`. **Student
-signs in differently** — with a human-readable `registrationNumber` (e.g. `SPK20260001`)
-instead of the UUID. Both hit the same `POST /api/auth/login`:
+**Every** role signs in with a human-friendly **login id** + password instead of a raw
+UUID. All four roles hit the same `POST /api/auth/login`:
 
 ```json
-// Staff / Parent
-{ "id": "9dda9f71-09d6-4aec-af4b-0e9dbf82fb3e", "password": "..." }
-
-// Student
-{ "registrationNumber": "SPK20260001", "password": "..." }
+{ "loginId": "ADM0001", "password": "..." }
 ```
 
-A unique `registrationNumber` is generated automatically when `Admin.createStudentAccount()`
-runs (`SPK` + year + zero-padded sequence). The number is only a login-time lookup
-convenience — everything downstream (the issued JWT, the subject, foreign keys,
-authorization checks) uses the real Student UUID regardless of the login path taken.
+| Role | Login id format | Example |
+|------|-----------------|---------|
+| ADMIN | `ADM` + zero-padded sequence | `ADM0001` |
+| TEACHER | `TCH` + zero-padded sequence | `TCH0001` |
+| PARENT | `PAR` + zero-padded sequence | `PAR0001` |
+| STUDENT | `SPK` + year + zero-padded sequence | `SPK20260001` |
+
+The login id prefix decides which role repository resolves it; the resolved account
+(and the issued JWT, the subject, foreign keys and authorization checks) uses the real
+User UUID regardless of the login path. A unique login id is generated automatically
+when `AdminService` creates each account (and for the seeded admin in `DataSeeder`).
+The id is purely a login/display convenience — the UUID remains the internal key.
 
 ## Running locally
 

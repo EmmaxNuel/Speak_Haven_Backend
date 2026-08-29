@@ -1,9 +1,14 @@
 package com.speakhaven.controller;
 
 import com.speakhaven.dto.LoginResponse;
+import com.speakhaven.entity.Admin;
+import com.speakhaven.entity.Parent;
 import com.speakhaven.entity.Student;
+import com.speakhaven.entity.Teacher;
 import com.speakhaven.entity.User;
+import com.speakhaven.repository.ParentRepository;
 import com.speakhaven.repository.StudentRepository;
+import com.speakhaven.repository.TeacherRepository;
 import com.speakhaven.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -29,32 +34,88 @@ class AuthControllerTest {
     private UserRepository userRepository;
 
     @Autowired
+    private TeacherRepository teacherRepository;
+
+    @Autowired
+    private ParentRepository parentRepository;
+
+    @Autowired
     private StudentRepository studentRepository;
 
     @Autowired
     private PasswordEncoder passwordEncoder;
 
-    private String seededAdminId() {
+    private Admin seededAdmin() {
         return userRepository.findByEmail("admin@speakhaven.local")
-                .map(User::getId)
-                .map(java.util.UUID::toString)
+                .map(user -> (Admin) user)
                 .orElseThrow(() -> new IllegalStateException("Seeded admin not found"));
+    }
+
+    private String seededAdminId() {
+        return seededAdmin().getId().toString();
+    }
+
+    private String seededAdminLoginId() {
+        return seededAdmin().getAdminId();
     }
 
     @Test
     void loginWithSeededAdminReturnsJwtAndRole() throws Exception {
-        String id = seededAdminId();
+        String loginId = seededAdminLoginId();
         String response = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "id": "%s",
+                                  "loginId": "%s",
                                   "password": "admin123"
                                 }
-                                """.formatted(id)))
+                                """.formatted(loginId)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("ADMIN"))
-                .andExpect(jsonPath("$.id").value(id))
+                .andExpect(jsonPath("$.loginId").value(loginId))
+                .andReturn().getResponse().getContentAsString();
+
+        LoginResponse login = new com.fasterxml.jackson.databind.ObjectMapper().readValue(response, LoginResponse.class);
+        assertThat(login.token()).isNotBlank();
+        assertThat(login.id().toString()).isEqualTo(seededAdminId());
+    }
+
+    @Test
+    void loginWithWrongPasswordReturns401() throws Exception {
+        String loginId = seededAdminLoginId();
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "loginId": "%s",
+                                  "password": "wrong-password"
+                                }
+                                """.formatted(loginId)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void teacherLoginsWithTeacherIdInsteadOfUuid() throws Exception {
+        teacherRepository.findByTeacherId("TCH0001").ifPresent(teacherRepository::delete);
+        Teacher teacher = new Teacher();
+        teacher.setTeacherId("TCH0001");
+        teacher.setTeacherName("Test Teacher");
+        teacher.setPassword(passwordEncoder.encode("teacher123"));
+        teacher.setActive(true);
+        teacherRepository.save(teacher);
+
+        String response = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "loginId": "TCH0001",
+                                  "password": "teacher123"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("TEACHER"))
+                .andExpect(jsonPath("$.id").value(teacher.getId().toString()))
+                .andExpect(jsonPath("$.loginId").value("TCH0001"))
                 .andReturn().getResponse().getContentAsString();
 
         LoginResponse login = new com.fasterxml.jackson.databind.ObjectMapper().readValue(response, LoginResponse.class);
@@ -62,21 +123,34 @@ class AuthControllerTest {
     }
 
     @Test
-    void loginWithWrongPasswordReturns401() throws Exception {
-        String id = seededAdminId();
-        mockMvc.perform(post("/api/auth/login")
+    void parentLoginsWithParentIdInsteadOfUuid() throws Exception {
+        parentRepository.findByParentId("PAR0001").ifPresent(parentRepository::delete);
+        Parent parent = new Parent();
+        parent.setParentId("PAR0001");
+        parent.setPassword(passwordEncoder.encode("parent123"));
+        parent.setActive(true);
+        parentRepository.save(parent);
+
+        String response = mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "id": "%s",
-                                  "password": "wrong-password"
+                                  "loginId": "PAR0001",
+                                  "password": "parent123"
                                 }
-                                """.formatted(id)))
-                .andExpect(status().isUnauthorized());
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("PARENT"))
+                .andExpect(jsonPath("$.id").value(parent.getId().toString()))
+                .andExpect(jsonPath("$.loginId").value("PAR0001"))
+                .andReturn().getResponse().getContentAsString();
+
+        LoginResponse login = new com.fasterxml.jackson.databind.ObjectMapper().readValue(response, LoginResponse.class);
+        assertThat(login.token()).isNotBlank();
     }
 
     @Test
-    void studentLoginsWithRegistrationNumberInsteadOfUuid() throws Exception {
+    void studentLoginsWithRegistrationNumber() throws Exception {
         studentRepository.findByRegistrationNumber("SPK20260001").ifPresent(studentRepository::delete);
         Student student = new Student();
         student.setRegistrationNumber("SPK20260001");
@@ -89,14 +163,14 @@ class AuthControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "registrationNumber": "SPK20260001",
+                                  "loginId": "SPK20260001",
                                   "password": "student123"
                                 }
                                 """))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.role").value("STUDENT"))
                 .andExpect(jsonPath("$.id").value(student.getId().toString()))
-                .andExpect(jsonPath("$.registrationNumber").value("SPK20260001"))
+                .andExpect(jsonPath("$.loginId").value("SPK20260001"))
                 .andReturn().getResponse().getContentAsString();
 
         LoginResponse login = new com.fasterxml.jackson.databind.ObjectMapper().readValue(response, LoginResponse.class);
@@ -104,12 +178,12 @@ class AuthControllerTest {
     }
 
     @Test
-    void studentLoginWithUnknownRegistrationNumberReturns401() throws Exception {
+    void loginWithUnknownLoginIdReturns401() throws Exception {
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {
-                                  "registrationNumber": "SPK99999999",
+                                  "loginId": "SPK99999999",
                                   "password": "whatever"
                                 }
                                 """))

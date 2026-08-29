@@ -9,4 +9,8 @@ import java.util.UUID;
 public interface ParentRepository extends JpaRepository<Parent, UUID> {
 
     Optional<Parent> findByIdAndIsActiveTrue(UUID id);
+
+    Optional<Parent> findByParentId(String parentId);
+
+    long countByParentIdStartsWith(String prefix);
 }

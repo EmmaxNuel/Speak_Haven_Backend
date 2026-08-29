@@ -23,6 +23,10 @@ public class Teacher extends User {
     @Column
     private String teacherName;
 
+    /** Human-friendly login id, e.g. "TCH0001". Never the UUID — purely a login/display convenience. */
+    @Column(name = "teacher_id", unique = true)
+    private String teacherId;
+
     @OneToOne
     @JoinColumn(name = "class_level_id")
     private ClassLevel classLevelAssigned;

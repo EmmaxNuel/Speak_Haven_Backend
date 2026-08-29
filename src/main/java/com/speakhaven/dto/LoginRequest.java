@@ -2,19 +2,16 @@ package com.speakhaven.dto;
 
 import jakarta.validation.constraints.NotBlank;
 
-import java.util.UUID;
-
 /**
  * Shared login request for <b>every</b> role.
  * <p>
- * Admin, Teacher and Parent sign in with their raw {@code id} (UUID). Student
- * signs in with a human-readable {@code registrationNumber} (e.g. {@code
- * SPK20260001}) instead of the UUID — purely a login-time lookup convenience.
- * Both paths resolve to the same real User id downstream, so nothing else in
- * the system needs to know which one was used.
+ * All four roles sign in with a human-readable {@code loginId} instead of the
+ * raw UUID: Admin {@code ADM0001}, Teacher {@code TCH0001}, Parent
+ * {@code PAR0001} and Student {@code SPK...} (registration number). The id is
+ * resolved to the real User id downstream, so nothing else in the system needs
+ * to know which role was used.
  */
 public record LoginRequest(
-        UUID id,
-        @NotBlank(message = "Password is required") String password,
-        String registrationNumber) {
+        @NotBlank(message = "Login id is required") String loginId,
+        @NotBlank(message = "Password is required") String password) {
 }

@@ -107,24 +107,26 @@ public class AdminService {
     public TeacherResponse createTeacherAccount(CreateTeacherRequest request) {
         Teacher teacher = new Teacher();
         teacher.setTeacherName(request.teacherName());
+        teacher.setTeacherId(generateLoginId("TCH", teacherRepository::countByTeacherIdStartsWith));
         teacher.setPassword(passwordEncoder.encode(request.password()));
         teacher.setEmail(request.email());
         if (request.classLevelId() != null) {
             teacher.setClassLevelAssigned(findClassLevel(request.classLevelId()));
         }
         teacherRepository.save(teacher);
-        emailService.sendLoginCredentials(request.email(), teacher.getId().toString(), request.password(), "Teacher");
+        emailService.sendLoginCredentials(request.email(), teacher.getTeacherId(), request.password(), "Teacher");
         return mapper.toTeacher(teacher);
     }
 
     @Transactional
     public ParentResponse createParentAccount(CreateParentRequest request) {
         Parent parent = new Parent();
+        parent.setParentId(generateLoginId("PAR", parentRepository::countByParentIdStartsWith));
         parent.setPassword(passwordEncoder.encode(request.password()));
         parent.setEmail(request.email());
         parentRepository.save(parent);
-        emailService.sendLoginCredentials(request.email(), parent.getId().toString(), request.password(), "Parent");
-        return new ParentResponse(parent.getId(), List.of());
+        emailService.sendLoginCredentials(request.email(), parent.getParentId(), request.password(), "Parent");
+        return new ParentResponse(parent.getId(), parent.getParentId(), List.of());
     }
 
     @Transactional
@@ -298,6 +300,17 @@ public class AdminService {
     private String generateRegistrationNumber() {
         String prefix = "SPK" + LocalDate.now().getYear();
         long sequence = studentRepository.countByRegistrationNumberStartsWith(prefix) + 1;
+        return prefix + String.format("%04d", sequence);
+    }
+
+    /**
+     * Human-friendly login id for Admin/Teacher/Parent, e.g. "ADM0001", "TCH0001",
+     * "PAR0001". Same pattern as the student registration number — a unique
+     * sequenced prefix that is purely a login/display convenience. The real UUID
+     * (inherited from User) stays the internal key used downstream.
+     */
+    private String generateLoginId(String prefix, java.util.function.ToLongFunction<String> counter) {
+        long sequence = counter.applyAsLong(prefix) + 1;
         return prefix + String.format("%04d", sequence);
     }
 }

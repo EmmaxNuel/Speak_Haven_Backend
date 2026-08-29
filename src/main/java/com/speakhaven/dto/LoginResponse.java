@@ -7,5 +7,5 @@ public record LoginResponse(
         String role,
         String name,
         String token,
-        String registrationNumber) {
+        String loginId) {
 }

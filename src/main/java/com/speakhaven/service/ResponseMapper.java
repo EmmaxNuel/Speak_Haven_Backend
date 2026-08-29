@@ -62,6 +62,7 @@ public class ResponseMapper {
     public TeacherResponse toTeacher(Teacher t) {
         return new TeacherResponse(
                 t.getId(),
+                t.getTeacherId(),
                 t.getTeacherName(),
                 t.getClassLevelAssigned() == null ? null : t.getClassLevelAssigned().getId(),
                 t.getClassLevelAssigned() == null ? null : t.getClassLevelAssigned().getName());
