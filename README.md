@@ -31,6 +31,25 @@ Parents can be linked to multiple children — the API exposes the list of acces
 students (`GET /api/portal/students`), and every student-scoped endpoint is
 authorization-checked server-side so a parent can only read their own children's data.
 
+### Login — one shared endpoint, two credential shapes
+
+Admin, Teacher and Parent sign in with their raw **UUID** `id` + `password`. **Student
+signs in differently** — with a human-readable `registrationNumber` (e.g. `SPK20260001`)
+instead of the UUID. Both hit the same `POST /api/auth/login`:
+
+```json
+// Staff / Parent
+{ "id": "9dda9f71-09d6-4aec-af4b-0e9dbf82fb3e", "password": "..." }
+
+// Student
+{ "registrationNumber": "SPK20260001", "password": "..." }
+```
+
+A unique `registrationNumber` is generated automatically when `Admin.createStudentAccount()`
+runs (`SPK` + year + zero-padded sequence). The number is only a login-time lookup
+convenience — everything downstream (the issued JWT, the subject, foreign keys,
+authorization checks) uses the real Student UUID regardless of the login path taken.
+
 ## Running locally
 
 Prerequisites: **JDK 17** (a full JDK — the project targets Java 17, and a
@@ -72,4 +91,4 @@ the React app can call it directly from `http://localhost:5173`.
 
 ## Related
 
-- Frontend: [`speakhaven-frontend`](https://github.com/YOUR_USERNAME/speakhaven-frontend) (separate repository)
+- Frontend: [`speakhaven-frontend`](https://github.com/EmmaxNuel/Speak_Haven_Frontend) (separate repository)

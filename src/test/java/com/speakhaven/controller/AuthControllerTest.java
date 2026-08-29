@@ -1,13 +1,16 @@
 package com.speakhaven.controller;
 
 import com.speakhaven.dto.LoginResponse;
+import com.speakhaven.entity.Student;
 import com.speakhaven.entity.User;
+import com.speakhaven.repository.StudentRepository;
 import com.speakhaven.repository.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -24,6 +27,12 @@ class AuthControllerTest {
 
     @Autowired
     private UserRepository userRepository;
+
+    @Autowired
+    private StudentRepository studentRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     private String seededAdminId() {
         return userRepository.findByEmail("admin@speakhaven.local")
@@ -63,6 +72,47 @@ class AuthControllerTest {
                                   "password": "wrong-password"
                                 }
                                 """.formatted(id)))
+                .andExpect(status().isUnauthorized());
+    }
+
+    @Test
+    void studentLoginsWithRegistrationNumberInsteadOfUuid() throws Exception {
+        studentRepository.findByRegistrationNumber("SPK20260001").ifPresent(studentRepository::delete);
+        Student student = new Student();
+        student.setRegistrationNumber("SPK20260001");
+        student.setStudentName("Test Student");
+        student.setPassword(passwordEncoder.encode("student123"));
+        student.setActive(true);
+        studentRepository.save(student);
+
+        String response = mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "registrationNumber": "SPK20260001",
+                                  "password": "student123"
+                                }
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.role").value("STUDENT"))
+                .andExpect(jsonPath("$.id").value(student.getId().toString()))
+                .andExpect(jsonPath("$.registrationNumber").value("SPK20260001"))
+                .andReturn().getResponse().getContentAsString();
+
+        LoginResponse login = new com.fasterxml.jackson.databind.ObjectMapper().readValue(response, LoginResponse.class);
+        assertThat(login.token()).isNotBlank();
+    }
+
+    @Test
+    void studentLoginWithUnknownRegistrationNumberReturns401() throws Exception {
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "registrationNumber": "SPK99999999",
+                                  "password": "whatever"
+                                }
+                                """))
                 .andExpect(status().isUnauthorized());
     }
 

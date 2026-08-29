@@ -49,6 +49,7 @@ public class ResponseMapper {
     public StudentResponse toStudent(Student s) {
         return new StudentResponse(
                 s.getId(),
+                s.getRegistrationNumber(),
                 s.getStudentName(),
                 s.getDateOfBirth(),
                 s.getEnrollmentDate(),

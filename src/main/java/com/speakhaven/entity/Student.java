@@ -18,6 +18,9 @@ import java.time.LocalDate;
 @NoArgsConstructor
 public class Student extends User {
 
+    @Column(name = "registration_number", unique = true)
+    private String registrationNumber;
+
     @Column
     private String studentName;
 

@@ -6,5 +6,6 @@ public record LoginResponse(
         UUID id,
         String role,
         String name,
-        String token) {
+        String token,
+        String registrationNumber) {
 }

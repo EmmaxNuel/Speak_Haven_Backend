@@ -131,6 +131,7 @@ public class AdminService {
     public StudentResponse createStudentAccount(CreateStudentRequest request) {
         Student student = new Student();
         student.setStudentName(request.studentName());
+        student.setRegistrationNumber(generateRegistrationNumber());
         student.setPassword(passwordEncoder.encode(request.password()));
         student.setEmail(request.email());
         student.setDateOfBirth(request.dateOfBirth());
@@ -145,7 +146,7 @@ public class AdminService {
             parent.getChildren().add(student);
         }
         studentRepository.save(student);
-        emailService.sendLoginCredentials(request.email(), student.getId().toString(), request.password(), "Student");
+        emailService.sendLoginCredentials(request.email(), student.getRegistrationNumber(), request.password(), "Student");
         return mapper.toStudent(student);
     }
 
@@ -287,5 +288,16 @@ public class AdminService {
     private ClassLevel findClassLevel(UUID id) {
         return classLevelRepository.findById(id)
                 .orElseThrow(() -> new BusinessException("Class group not found", HttpStatus.NOT_FOUND));
+    }
+
+    /**
+     * Human-readable student login identifier, e.g. "SPK20260001". The number is
+     * purely a login/display convenience — every downstream check still uses the
+     * real UUID inherited from User.
+     */
+    private String generateRegistrationNumber() {
+        String prefix = "SPK" + LocalDate.now().getYear();
+        long sequence = studentRepository.countByRegistrationNumberStartsWith(prefix) + 1;
+        return prefix + String.format("%04d", sequence);
     }
 }

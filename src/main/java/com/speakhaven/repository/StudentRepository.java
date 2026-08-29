@@ -11,6 +11,10 @@ public interface StudentRepository extends JpaRepository<Student, UUID> {
 
     Optional<Student> findByIdAndIsActiveTrue(UUID id);
 
+    Optional<Student> findByRegistrationNumber(String registrationNumber);
+
+    long countByRegistrationNumberStartsWith(String prefix);
+
     List<Student> findAllByIsActiveTrue();
 
     List<Student> findByParentId(UUID parentId);
